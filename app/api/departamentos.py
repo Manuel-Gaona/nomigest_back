@@ -42,3 +42,38 @@ def crear():
     return departamento.to_dict(), 201
 
 
+@bp.get("/<int:id_>")
+@requiere("catalogos", "empleados")
+def detalle(id_):
+    return obtener_o_404(Departamento, id_).to_dict()
+
+
+@bp.put("/<int:id_>")
+@requiere("catalogos")
+def modificar(id_):
+    departamento = obtener_o_404(Departamento, id_)
+    for campo, valor in _validar(crear=False, departamento=departamento).items():
+        setattr(departamento, campo, valor)
+    db.session.commit()
+    return departamento.to_dict()
+
+
+@bp.delete("/<int:id_>")
+@requiere("catalogos")
+def eliminar(id_):
+    departamento = obtener_o_404(Departamento, id_)
+    activos = Empleado.query.filter_by(departamento_id=departamento.id, activo=True).count()
+    if activos:
+        raise ErrorApi(f"El departamento tiene {activos} empleado(s) activo(s); reasígnalos antes.", 409)
+    departamento.activo = False
+    db.session.commit()
+    return departamento.to_dict()
+
+
+@bp.post("/<int:id_>/reactivar")
+@requiere("catalogos")
+def reactivar(id_):
+    departamento = obtener_o_404(Departamento, id_)
+    departamento.activo = True
+    db.session.commit()
+    return departamento.to_dict()
