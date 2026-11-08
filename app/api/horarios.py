@@ -47,3 +47,39 @@ def crear():
     return horario.to_dict(), 201
 
 
+@bp.get("/<int:id_>")
+@requiere("catalogos", "empleados")
+def detalle(id_):
+    return obtener_o_404(Horario, id_).to_dict()
+
+
+@bp.put("/<int:id_>")
+@requiere("catalogos")
+def modificar(id_):
+    horario = obtener_o_404(Horario, id_)
+    for campo, valor in _validar(crear=False).items():
+        if valor is not None or campo not in ("horas_jornada", "dias_laborales"):
+            setattr(horario, campo, valor)
+    db.session.commit()
+    return horario.to_dict()
+
+
+@bp.delete("/<int:id_>")
+@requiere("catalogos")
+def eliminar(id_):
+    horario = obtener_o_404(Horario, id_)
+    activos = Empleado.query.filter_by(horario_id=horario.id, activo=True).count()
+    if activos:
+        raise ErrorApi(f"El horario está asignado a {activos} empleado(s) activo(s).", 409)
+    horario.activo = False
+    db.session.commit()
+    return horario.to_dict()
+
+
+@bp.post("/<int:id_>/reactivar")
+@requiere("catalogos")
+def reactivar(id_):
+    horario = obtener_o_404(Horario, id_)
+    horario.activo = True
+    db.session.commit()
+    return horario.to_dict()
