@@ -46,3 +46,30 @@ def crear():
     return festivo.to_dict(), 201
 
 
+@bp.post("/cargar-lft")
+@requiere("catalogos")
+def cargar_lft():
+    v = Validador()
+    v.entero("ejercicio", requerido=False, minimo=2000, maximo=2100)
+    ejercicio = v.validar().get("ejercicio") or date.today().year
+    nuevos = cargar_festivos(ejercicio)
+    db.session.commit()
+    return {"creados": nuevos, "mensaje": f"Se agregaron {nuevos} días festivos de {ejercicio}."}, 201
+
+
+@bp.put("/<int:id_>")
+@requiere("catalogos")
+def modificar(id_):
+    festivo = obtener_o_404(DiaFestivo, id_)
+    for campo, valor in _validar(crear=False, festivo=festivo).items():
+        setattr(festivo, campo, valor)
+    db.session.commit()
+    return festivo.to_dict()
+
+
+@bp.delete("/<int:id_>")
+@requiere("catalogos")
+def eliminar(id_):
+    db.session.delete(obtener_o_404(DiaFestivo, id_))
+    db.session.commit()
+    return {"mensaje": "Día festivo eliminado."}
