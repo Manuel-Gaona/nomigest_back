@@ -16,6 +16,7 @@ from ..services.periodos import periodo_sugerido
 from ..utils.auth import requiere
 from ..utils.consultas import lista, obtener_o_404
 from ..utils.errores import ErrorApi
+from ..utils.observabilidad import registrar_auditoria
 from ..utils.validacion import Validador
 
 bp = Blueprint("nomina", __name__)
@@ -109,6 +110,12 @@ def calcular():
     nomina = servicio.obtener_nomina(periodo, tipo, crear=True)
     resumen = servicio.calcular_nomina(nomina, ids, datos.get("sueldo_bruto"))
     db.session.commit()
+    registrar_auditoria(
+        "nomina.calcular",
+        resultado="ok",
+        detalle={"periodo_id": periodo.id, "tipo": tipo, "calculados": resumen.get("calculados")},
+        modulo="nomina",
+    )
     return {"resumen": resumen, "vista": vista_nomina(periodo, tipo, periodo.tipo_periodo)}
 
 
@@ -118,6 +125,12 @@ def publicar():
     periodo, tipo, ids, _ = _accion()
     resumen = servicio.publicar_recibos(_nomina_existente(periodo, tipo), ids)
     db.session.commit()
+    registrar_auditoria(
+        "nomina.publicar",
+        resultado="ok",
+        detalle={"periodo_id": periodo.id, "tipo": tipo, "publicados": resumen.get("publicados")},
+        modulo="nomina",
+    )
     return {"resumen": resumen, "vista": vista_nomina(periodo, tipo, periodo.tipo_periodo)}
 
 
@@ -127,6 +140,12 @@ def cerrar():
     periodo, tipo, _, _ = _accion()
     servicio.cerrar_nomina(_nomina_existente(periodo, tipo))
     db.session.commit()
+    registrar_auditoria(
+        "nomina.cerrar",
+        resultado="ok",
+        detalle={"periodo_id": periodo.id, "tipo": tipo},
+        modulo="nomina",
+    )
     return {"mensaje": "Nómina cerrada.", "vista": vista_nomina(periodo, tipo, periodo.tipo_periodo)}
 
 
@@ -136,6 +155,12 @@ def reabrir():
     periodo, tipo, _, _ = _accion()
     servicio.reabrir_nomina(_nomina_existente(periodo, tipo))
     db.session.commit()
+    registrar_auditoria(
+        "nomina.reabrir",
+        resultado="ok",
+        detalle={"periodo_id": periodo.id, "tipo": tipo},
+        modulo="nomina",
+    )
     return {"mensaje": "Nómina reabierta.", "vista": vista_nomina(periodo, tipo, periodo.tipo_periodo)}
 
 

@@ -7,6 +7,7 @@ from ..models.catalogos import ZONAS_SALARIO
 from ..utils.auth import requiere
 from ..utils.consultas import lista, obtener_o_404
 from ..utils.errores import ErrorApi
+from ..utils.observabilidad import registrar_auditoria
 from ..utils.validacion import Validador
 
 bp = Blueprint("configuracion", __name__)
@@ -32,6 +33,7 @@ def guardar():
     for campo, valor in v.validar().items():
         setattr(config, campo, valor)
     db.session.commit()
+    registrar_auditoria("configuracion.empresa_actualizada", resultado="ok", modulo="configuracion")
     return config.to_dict()
 
 
@@ -114,6 +116,12 @@ def guardar_tarifa():
     TarifaIsr.query.filter_by(ejercicio=ejercicio).delete()
     db.session.add_all(nuevos)
     db.session.commit()
+    registrar_auditoria(
+        "configuracion.tarifa_isr_actualizada",
+        resultado="ok",
+        detalle={"ejercicio": ejercicio, "renglones": len(nuevos)},
+        modulo="configuracion",
+    )
     return _tarifa(ejercicio)
 
 

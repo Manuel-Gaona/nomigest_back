@@ -1,0 +1,32 @@
+name: CI NomiGest Backend
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  pytest:
+    name: Backend Flask (pytest)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Instalar dependencias
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Ejecutar pruebas automáticas
+        run: |
+          mkdir -p evidencia
+          pytest -v --junitxml=evidencia/junit_pruebas.xml
+      - name: Subir logs y reporte JUnit
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nomigest-backend-pruebas
+          path: |
+            logs/
+            evidencia/junit_pruebas.xml

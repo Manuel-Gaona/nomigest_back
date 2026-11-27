@@ -7,6 +7,13 @@ BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), os.pardir))
 load_dotenv(os.path.join(BASE_DIR, ".env"))
 
 
+def _default_log_dir():
+    monitoreo = os.path.abspath(os.path.join(BASE_DIR, os.pardir, "nomigest_monitoreo"))
+    if os.path.isdir(monitoreo):
+        return os.path.join(monitoreo, "logs")
+    return os.path.join(BASE_DIR, "logs")
+
+
 class Config:
     SECRET_KEY = os.environ.get("SECRET_KEY", "cambiar-esta-clave-en-produccion")
     # Sin DATABASE_URL se usa SQLite en instance/nomigest.db (ver create_app)
@@ -21,9 +28,14 @@ class Config:
     # Orígenes permitidos para CORS (Flutter web / pruebas desde navegador)
     CORS_ORIGINS = os.environ.get("CORS_ORIGINS", "*")
 
+    # Directorio centralizado de logs JSONL (configurable con NOMIGEST_LOG_DIR)
+    LOG_DIR = os.environ.get("NOMIGEST_LOG_DIR") or _default_log_dir()
+    LOG_HABILITADO = os.environ.get("NOMIGEST_LOG_HABILITADO", "1") == "1"
+
 
 class TestConfig(Config):
     TESTING = True
     SQLALCHEMY_DATABASE_URI = "sqlite://"
     SQLALCHEMY_ENGINE_OPTIONS = {}
     JWT_SECRET_KEY = "clave-de-pruebas-con-longitud-suficiente-32"
+    LOG_HABILITADO = False

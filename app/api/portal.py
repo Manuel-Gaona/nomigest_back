@@ -12,6 +12,7 @@ from ..services.vacaciones import saldo_vacaciones
 from ..utils.auth import empleado_actual, requiere
 from ..utils.consultas import lista
 from ..utils.errores import ErrorApi
+from ..utils.observabilidad import registrar_auditoria
 from ..utils.validacion import Validador
 from .solicitudes import validar_datos
 
@@ -49,9 +50,11 @@ def cambiar_pin():
         v.error("pin_nuevo", "El PIN debe tener 4 dígitos.")
     datos = v.validar()
     if empleado.pin_hash and not empleado.check_pin(datos["pin_actual"]):
+        registrar_auditoria("portal.cambiar_pin", resultado="error", modulo="portal")
         raise ErrorApi("El PIN actual no es correcto.", 422)
     empleado.set_pin(nuevo)
     db.session.commit()
+    registrar_auditoria("portal.cambiar_pin", resultado="ok", detalle={"empleado_id": empleado.id}, modulo="portal")
     return {"mensaje": "PIN guardado."}
 
 
@@ -82,6 +85,12 @@ def firmar(id_):
     v.texto("pin")
     firmar_recibo(recibo, empleado_actual(), v.validar()["pin"])
     db.session.commit()
+    registrar_auditoria(
+        "portal.firmar_recibo",
+        resultado="ok",
+        detalle={"recibo_id": recibo.id, "empleado_id": recibo.empleado_id},
+        modulo="portal",
+    )
     return recibo.to_dict()
 
 

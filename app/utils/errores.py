@@ -50,8 +50,11 @@ def registrar_manejadores(app):
 
     @app.errorhandler(Exception)
     def _error_interno(e):
+        from .observabilidad import registrar_error_interno
+
         db.session.rollback()
         app.logger.exception(e)
+        registrar_error_interno(e)
         return respuesta_error("Ocurrió un error inesperado en el servidor.", 500)
 
     # Mensajes de autenticación JWT en español

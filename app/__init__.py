@@ -46,4 +46,7 @@ def create_app(config_class=Config):
     from .cli import registrar_cli
     registrar_cli(app)
 
+    from .utils.observabilidad import registrar_observabilidad
+    registrar_observabilidad(app)
+
     return app
